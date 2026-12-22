@@ -35,9 +35,18 @@ input, textarea, select {
   border: 1px solid #ddd;
   border-radius: 10px;
   font-size: 16px;
-  background: white;
+  background: #ffffff !important;
+  color: #1a1a1a !important;
+  -webkit-text-fill-color: #1a1a1a;
   width: 100%;
   box-sizing: border-box;
+}
+
+textarea {
+  min-height: 100px;
+  resize: vertical;
+  color: #1a1a1a !important;
+  -webkit-text-fill-color: #1a1a1a;
 }
 
 input:focus, textarea:focus, select:focus {
