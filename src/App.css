@@ -60,13 +60,15 @@ input:focus, textarea:focus, select:focus {
   flex-shrink: 0;
 }
 
-.disclaimer {
-  background: #fff3cd;
+.warning {
+  background: #f8d7da;
+  color: #721c24;
   padding: 12px;
   border-radius: 10px;
   font-size: 14px;
-  color: #856404;
   line-height: 1.4;
+  margin-top: 16px;
+  border: 1px solid #f5c6cb;
 }
 
 .buttons {

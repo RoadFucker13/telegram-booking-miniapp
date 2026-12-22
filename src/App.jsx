@@ -413,6 +413,9 @@ function App() {
       {step === 14 && (
         <div className="step summary">
           <h2>Översikt</h2>
+          <p className="warning">
+            Kontrollera din bokning noggrant. Namn och datum kan inte ändras efter att bokningen är genomförd, och avbokning är inte möjlig.
+          </p>
           <p><strong>Hotell:</strong> {formData.hotel}</p>
           <p><strong>Antal gäster:</strong> {formData.guests}</p>
           {formData.hasChildren && (
@@ -452,7 +455,10 @@ function App() {
               Godkänn och skicka
             </button>
           </div>
-          <p className="disclaimer" style={{ marginTop: '16px' }}>
+          <p className="warning">
+            Kontrollera din bokning noggrant. Namn och datum kan inte ändras efter att bokningen är genomförd, och avbokning är inte möjlig.
+          </p>
+          <p className="disclaimer" style={{ marginTop: '12px' }}>
             För att få bekräftelse och kvitto måste du först starta boten. Tryck på Start i chatten med boten.
           </p>
         </div>
