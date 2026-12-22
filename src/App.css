@@ -42,11 +42,11 @@ input, textarea, select {
   box-sizing: border-box;
 }
 
-textarea {
-  min-height: 100px;
-  resize: vertical;
-  color: #1a1a1a !important;
-  -webkit-text-fill-color: #1a1a1a;
+input::placeholder,
+textarea::placeholder {
+  color: #999 !important;
+  -webkit-text-fill-color: #999;
+  opacity: 1;
 }
 
 input:focus, textarea:focus, select:focus {
