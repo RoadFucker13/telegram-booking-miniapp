@@ -61,20 +61,35 @@ bot.on('callback_query', async (query) => {
   if (data.startsWith('approve_')) {
     const bookingId = data.replace('approve_', '');
     const booking = pendingBookings.get(bookingId);
-    if (!booking) return;
-
-    await bot.answerCallbackQuery(query.id, { text: 'Bokning godkänd!' });
-    await bot.editMessageText(
-      formatBookingMessage(booking) + '\n\n✅ <b>GODKÄND</b>',
-      { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'HTML' }
-    );
-
-    // Meddela kunden (om vi har chat_id sparat – i Mini App skickar vi med det)
-    if (booking.customerChatId) {
-      await bot.sendMessage(booking.customerChatId, 'Din bokning har godkänts! Vi återkommer med bekräftelse.');
+    if (!booking) {
+      await bot.answerCallbackQuery(query.id, { text: 'Bokningen finns inte längre' });
+      return;
     }
 
-    pendingBookings.delete(bookingId);
+    try {
+      await bot.answerCallbackQuery(query.id, { text: 'Bokning godkänd!' });
+      await bot.editMessageText(
+        formatBookingMessage(booking) + '\n\n✅ <b>GODKÄND</b>',
+        { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'HTML' }
+      );
+
+      // Meddela kunden (tyst om det misslyckas)
+      if (booking.customerChatId) {
+        try {
+          await bot.sendMessage(
+            booking.customerChatId,
+            'Din bokning är nu bokad och klar!\n\nOm du valde kvitto skickas det till dig via telefon eller mail.'
+          );
+        } catch (e) {
+          console.log('Kunde inte meddela kunden:', e.message);
+        }
+      }
+
+      pendingBookings.delete(bookingId);
+    } catch (err) {
+      console.error('Fel vid godkännande:', err);
+      await bot.answerCallbackQuery(query.id, { text: 'Något gick fel, försök igen' });
+    }
   }
 
   if (data.startsWith('reject_')) {
