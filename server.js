@@ -53,6 +53,9 @@ app.post('/api/booking', async (req, res) => {
   }
 });
 
+// Lagra väntande avvisningar
+const pendingRejects = new Map();
+
 // Hantera knapptryck (Godkänt / Avvisa)
 bot.on('callback_query', async (query) => {
   const data = query.data;
@@ -73,7 +76,6 @@ bot.on('callback_query', async (query) => {
         { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'HTML' }
       );
 
-      // Meddela kunden (tyst om det misslyckas)
       if (booking.customerChatId) {
         try {
           await bot.sendMessage(
@@ -97,7 +99,7 @@ bot.on('callback_query', async (query) => {
     const booking = pendingBookings.get(bookingId);
     if (!booking) return;
 
-    pendingBookings.set(`reject_${bookingId}`, true);
+    pendingRejects.set(bookingId, booking);
 
     await bot.answerCallbackQuery(query.id);
     await bot.editMessageText(
@@ -105,17 +107,37 @@ bot.on('callback_query', async (query) => {
       { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'HTML' }
     );
     await bot.sendMessage(chatId, 'Skriv meddelandet du vill skicka till kunden:');
+  }
+});
 
-    bot.once('message', async (msg) => {
-      if (msg.chat.id.toString() === ADMIN_CHAT_ID && pendingBookings.has(`reject_${bookingId}`)) {
-        if (booking?.customerChatId) {
-          await bot.sendMessage(booking.customerChatId, `Din bokning kunde inte godkännas:\n\n${msg.text}`);
-        }
-        await bot.sendMessage(chatId, 'Meddelande skickat till kunden.');
-        pendingBookings.delete(bookingId);
-        pendingBookings.delete(`reject_${bookingId}`);
+// Lyssna på meddelanden från admin för avvisningar
+bot.on('message', async (msg) => {
+  if (msg.chat.id.toString() !== String(ADMIN_CHAT_ID)) return;
+  if (!msg.text) return;
+
+  // Hitta om det finns en väntande avvisning
+  for (const [bookingId, booking] of pendingRejects.entries()) {
+    pendingRejects.delete(bookingId);
+    pendingBookings.delete(bookingId);
+
+    if (booking.customerChatId) {
+      try {
+        await bot.sendMessage(
+          booking.customerChatId,
+          `Din bokning kunde inte godkännas:\n\n${msg.text}`
+        );
+        await bot.sendMessage(msg.chat.id, 'Meddelande skickat till kunden.');
+      } catch (e) {
+        console.log('Kunde inte meddela kunden vid avvisning:', e.message);
+        await bot.sendMessage(
+          msg.chat.id,
+          'Kunde inte skicka meddelande till kunden. De har troligen inte startat boten.'
+        );
       }
-    });
+    } else {
+      await bot.sendMessage(msg.chat.id, 'Ingen kund att meddela (saknar chat ID).');
+    }
+    break;
   }
 });
 
