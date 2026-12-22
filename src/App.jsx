@@ -452,6 +452,9 @@ function App() {
               Godkänn och skicka
             </button>
           </div>
+          <p className="disclaimer" style={{ marginTop: '16px' }}>
+            För att få bekräftelse och kvitto måste du först starta boten. Tryck på Start i chatten med boten.
+          </p>
         </div>
       )}
     </div>
