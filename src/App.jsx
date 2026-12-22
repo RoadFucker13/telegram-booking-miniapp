@@ -252,7 +252,7 @@ function App() {
 
       {step === 7 && (
         <div className="step">
-          <label>Startdatum</label>
+          <label>Incheckningsdatum</label>
           <input
             type="date"
             value={formData.startDate}
@@ -267,16 +267,26 @@ function App() {
 
       {step === 8 && (
         <div className="step">
-          <label>Slutdatum</label>
+          <label>Utcheckningsdatum</label>
           <input
             type="date"
             value={formData.endDate}
             min={formData.startDate}
             onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
           />
+          {formData.endDate && formData.endDate <= formData.startDate && (
+            <p style={{ color: 'red', fontSize: '14px', margin: '4px 0' }}>
+              Utcheckning måste vara efter incheckning
+            </p>
+          )}
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep} disabled={!formData.endDate}>Nästa</button>
+            <button
+              onClick={nextStep}
+              disabled={!formData.endDate || formData.endDate <= formData.startDate}
+            >
+              Nästa
+            </button>
           </div>
         </div>
       )}
@@ -347,11 +357,11 @@ function App() {
               <input
                 type="radio"
                 name="payment"
-                value="Cash"
-                checked={formData.paymentMethod === 'Cash'}
+                value="Kontant"
+                checked={formData.paymentMethod === 'Kontant'}
                 onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
               />
-              Cash
+              Kontant
             </label>
           </div>
           <div className="buttons">
