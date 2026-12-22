@@ -60,12 +60,14 @@ function App() {
   }
 
   const updateChildren = (count) => {
-    const ages = Array(count).fill('').map((_, i) => formData.childrenAges[i] || '')
+    const num = parseInt(count) || 0
+    const ages = Array(num).fill('').map((_, i) => formData.childrenAges[i] || '')
     setFormData((prev) => ({ ...prev, numberOfChildren: count, childrenAges: ages }))
   }
 
   const updateRooms = (count) => {
-    const names = Array(count).fill('').map((_, i) => formData.names[i] || '')
+    const num = parseInt(count) || 0
+    const names = Array(num).fill('').map((_, i) => formData.names[i] || '')
     setFormData((prev) => ({ ...prev, numberOfRooms: count, names }))
   }
 
@@ -118,22 +120,25 @@ function App() {
       {step === 2 && (
         <div className="step">
           <label>Antal gäster</label>
-          <input
-            type="number"
-            min="1"
+          <select
             value={formData.guests}
-            onChange={(e) => setFormData({ ...formData, guests: parseInt(e.target.value) || 1 })}
-          />
+            onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
+          >
+            <option value="">Välj antal</option>
+            {[1,2,3,4,5,6,7,8,9,10].map(n => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+            <button onClick={nextStep} disabled={!formData.guests}>Nästa</button>
           </div>
         </div>
       )}
 
       {step === 3 && (
         <div className="step">
-          <label>
+          <label className="checkbox">
             <input
               type="checkbox"
               checked={formData.hasChildren}
@@ -141,21 +146,24 @@ function App() {
                 setFormData({
                   ...formData,
                   hasChildren: e.target.checked,
-                  numberOfChildren: e.target.checked ? 1 : 0,
+                  numberOfChildren: e.target.checked ? '1' : '',
                 })
               }
             />
-            Finns det barn under 18 år?
+            Ja, det finns barn under 18 år
           </label>
           {formData.hasChildren && (
             <>
               <label>Antal barn</label>
-              <input
-                type="number"
-                min="1"
+              <select
                 value={formData.numberOfChildren}
                 onChange={(e) => updateChildren(parseInt(e.target.value) || 1)}
-              />
+              >
+                <option value="">Välj antal</option>
+                {[1,2,3,4,5,6].map(n => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
               {formData.childrenAges.map((age, i) => (
                 <div key={i}>
                   <label>Ålder barn {i + 1}</label>
@@ -163,6 +171,7 @@ function App() {
                     type="number"
                     min="0"
                     max="17"
+                    placeholder="Ålder"
                     value={age}
                     onChange={(e) => {
                       const newAges = [...formData.childrenAges]
@@ -184,15 +193,18 @@ function App() {
       {step === 4 && (
         <div className="step">
           <label>Antal rum</label>
-          <input
-            type="number"
-            min="1"
+          <select
             value={formData.numberOfRooms}
             onChange={(e) => updateRooms(parseInt(e.target.value) || 1)}
-          />
+          >
+            <option value="">Välj antal</option>
+            {[1,2,3,4,5,6,7,8].map(n => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+            <button onClick={nextStep} disabled={!formData.numberOfRooms}>Nästa</button>
           </div>
         </div>
       )}
