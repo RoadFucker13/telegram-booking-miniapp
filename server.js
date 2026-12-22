@@ -12,6 +12,9 @@ app.use(express.json());
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 const PORT = process.env.PORT || 3000;
+const FRONTEND_URL = process.env.FRONTEND_URL || '*';
+
+app.use(cors({ origin: FRONTEND_URL }));
 
 if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
   console.error('Sätt BOT_TOKEN och ADMIN_CHAT_ID i .env');
@@ -108,6 +111,8 @@ function formatBookingMessage(b) {
   msg += `<b>Datum:</b> ${b.startDate || '-'} – ${b.endDate || '-'}\n`;
   msg += `<b>Tillval:</b> ${(b.tillval || []).join(', ') || 'Inga'}\n`;
   if (b.specialRequests) msg += `<b>Önskemål:</b> ${b.specialRequests}\n`;
+  if (b.paymentMethod) msg += `<b>Betalning:</b> ${b.paymentMethod}\n`;
+  if (b.contactInfo) msg += `<b>Kontakt:</b> ${b.contactInfo}\n`;
   msg += `<b>Kvitto:</b> ${b.wantsReceipt ? 'Ja' : 'Nej'}`;
   return msg;
 }

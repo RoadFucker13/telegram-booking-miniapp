@@ -39,10 +39,11 @@ input:focus, textarea:focus {
   border-color: #0088cc;
 }
 
-.checkbox {
+.radio {
   flex-direction: row;
   align-items: center;
   gap: 10px;
+  margin: 8px 0;
 }
 
 .disclaimer {

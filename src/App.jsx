@@ -142,13 +142,15 @@ function App() {
             <input
               type="checkbox"
               checked={formData.hasChildren}
-              onChange={(e) =>
+              onChange={(e) => {
+                const checked = e.target.checked
                 setFormData({
                   ...formData,
-                  hasChildren: e.target.checked,
-                  numberOfChildren: e.target.checked ? '1' : '',
+                  hasChildren: checked,
+                  numberOfChildren: checked ? '1' : '',
+                  childrenAges: checked ? [''] : [],
                 })
-              }
+              }}
             />
             Ja, det finns barn under 18 år
           </label>
@@ -157,7 +159,11 @@ function App() {
               <label>Antal barn</label>
               <select
                 value={formData.numberOfChildren}
-                onChange={(e) => updateChildren(parseInt(e.target.value) || 1)}
+                onChange={(e) => {
+                  const count = parseInt(e.target.value) || 0
+                  const ages = Array(count).fill('').map((_, i) => formData.childrenAges[i] || '')
+                  setFormData({ ...formData, numberOfChildren: e.target.value, childrenAges: ages })
+                }}
               >
                 <option value="">Välj antal</option>
                 {[1,2,3,4,5,6].map(n => (
@@ -389,6 +395,22 @@ function App() {
       )}
 
       {step === 13 && (
+        <div className="step">
+          <label>Kontaktuppgift (valfritt)</label>
+          <input
+            type="text"
+            placeholder="telefon, mail etc"
+            value={formData.contactInfo}
+            onChange={(e) => setFormData({ ...formData, contactInfo: e.target.value })}
+          />
+          <div className="buttons">
+            <button onClick={prevStep}>Tillbaka</button>
+            <button onClick={nextStep}>Nästa</button>
+          </div>
+        </div>
+      )}
+
+      {step === 14 && (
         <div className="step summary">
           <h2>Översikt</h2>
           <p><strong>Hotell:</strong> {formData.hotel}</p>
@@ -418,6 +440,11 @@ function App() {
           <p>
             <strong>Kvitto:</strong> {formData.wantsReceipt ? 'Ja' : 'Nej'}
           </p>
+          {formData.contactInfo && (
+            <p>
+              <strong>Kontakt:</strong> {formData.contactInfo}
+            </p>
+          )}
 
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
