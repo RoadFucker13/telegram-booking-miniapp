@@ -79,15 +79,20 @@ bot.on('callback_query', async (query) => {
 
   if (data.startsWith('reject_')) {
     const bookingId = data.replace('reject_', '');
-    pendingBookings.set(`reject_${bookingId}`, true); // markera att vi väntar på meddelande
+    const booking = pendingBookings.get(bookingId);
+    if (!booking) return;
+
+    pendingBookings.set(`reject_${bookingId}`, true);
 
     await bot.answerCallbackQuery(query.id);
+    await bot.editMessageText(
+      formatBookingMessage(booking) + '\n\n❌ <b>AVVISAD</b> – skriv meddelande till kunden nedan',
+      { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'HTML' }
+    );
     await bot.sendMessage(chatId, 'Skriv meddelandet du vill skicka till kunden:');
-    
-    // Nästa meddelande från admin blir avvisningsmeddelandet
+
     bot.once('message', async (msg) => {
       if (msg.chat.id.toString() === ADMIN_CHAT_ID && pendingBookings.has(`reject_${bookingId}`)) {
-        const booking = pendingBookings.get(bookingId);
         if (booking?.customerChatId) {
           await bot.sendMessage(booking.customerChatId, `Din bokning kunde inte godkännas:\n\n${msg.text}`);
         }
