@@ -379,13 +379,13 @@ function App() {
 
       {step === 12 && (
         <div className="step">
-          <label>
+          <label className="checkbox">
             <input
               type="checkbox"
               checked={formData.wantsReceipt}
               onChange={(e) => setFormData({ ...formData, wantsReceipt: e.target.checked })}
             />
-            Vill du ha kvitto?
+            Ja, jag vill ha kvitto
           </label>
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
