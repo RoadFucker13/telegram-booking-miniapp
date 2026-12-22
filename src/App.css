@@ -1,22 +1,25 @@
 .app {
   max-width: 500px;
   margin: 0 auto;
-  padding: 20px;
+  padding: 16px;
   font-family: system-ui, -apple-system, sans-serif;
   background: #fff;
   min-height: 100vh;
+  box-sizing: border-box;
 }
 
 h1 {
   text-align: center;
   color: #1a1a1a;
+  font-size: 1.5rem;
+  margin-bottom: 8px;
 }
 
 .step {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 20px;
+  gap: 14px;
+  margin-top: 16px;
 }
 
 label {
@@ -24,51 +27,63 @@ label {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  font-size: 15px;
 }
 
 input, textarea, select {
-  padding: 12px;
+  padding: 14px;
   border: 1px solid #ddd;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 16px;
   background: white;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-input:focus, textarea:focus {
+input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: #0088cc;
 }
 
-.radio {
+.checkbox, .radio {
   flex-direction: row;
   align-items: center;
-  gap: 10px;
-  margin: 8px 0;
+  gap: 12px;
+  margin: 6px 0;
+  font-weight: 500;
+}
+
+.checkbox input, .radio input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex-shrink: 0;
 }
 
 .disclaimer {
   background: #fff3cd;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 14px;
   color: #856404;
+  line-height: 1.4;
 }
 
 .buttons {
   display: flex;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 button {
   flex: 1;
-  padding: 14px;
+  padding: 16px;
   background: #0088cc;
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -82,7 +97,14 @@ button.approve {
 }
 
 .summary p {
-  margin: 8px 0;
+  margin: 6px 0;
   padding: 8px 0;
   border-bottom: 1px solid #eee;
+  font-size: 15px;
+}
+
+.payment-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
