@@ -60,6 +60,20 @@ app.post('/api/booking', async (req, res) => {
 
   try {
     await bot.sendMessage(ADMIN_CHAT_ID, text, { reply_markup: keyboard, parse_mode: 'HTML' });
+
+    // Skicka status till kunden direkt
+    if (booking.customerChatId) {
+      try {
+        await bot.sendMessage(
+          booking.customerChatId,
+          '✅ Din bokning är mottagen!\n\nStatus: <b>Väntar på godkännande</b>\n\nDu får ett meddelande här när den är klar.',
+          { parse_mode: 'HTML' }
+        );
+      } catch (e) {
+        console.log('Kunde inte skicka status till kund');
+      }
+    }
+
     res.json({ success: true, message: 'Bokning skickad!' });
   } catch (err) {
     console.error(err);
@@ -109,30 +123,38 @@ bot.on('message', async (msg) => {
 
   // Admin-kommandon och svar
   if (chatId === String(ADMIN_CHAT_ID)) {
-    // Pris för godkännande
+    // Pris för godkännande (hotellpris)
     for (const [bookingId, booking] of pendingPrice.entries()) {
-      const price = parseInt(text);
-      if (!isNaN(price)) {
+      const hotelPrice = parseInt(text);
+      if (!isNaN(hotelPrice)) {
         pendingPrice.delete(bookingId);
         pendingBookings.delete(bookingId);
+
+        const customerPrice = Math.round(hotelPrice * 0.5);
+        const profit = hotelPrice - customerPrice;
 
         const finalBooking = {
           ...booking,
           id: bookingId,
-          price,
+          hotelPrice,
+          customerPrice,
+          profit,
           status: 'godkänd',
           createdAt: new Date().toISOString(),
         };
         bookings.push(finalBooking);
         saveBookings();
 
-        await bot.sendMessage(chatId, `Bokning godkänd. Pris: ${price} kr`);
+        await bot.sendMessage(
+          chatId,
+          `Bokning godkänd.\n\nHotellpris: ${hotelPrice} kr\nKundpris: ${customerPrice} kr\nDin vinst: ${profit} kr`
+        );
 
         if (booking.customerChatId) {
           try {
             await bot.sendMessage(
               booking.customerChatId,
-              `Din bokning är nu bokad och klar!\n\nPris: ${price} kr\n\nOm du valde kvitto skickas det till dig via telefon eller mail.\n\nSkriv /status för att se din bokning.`
+              `Din bokning är nu bokad och klar!\n\nPris: ${customerPrice} kr\n\nOm du valde kvitto skickas det till dig via telefon eller mail.\n\nSkriv /status för att se din bokning.`
             );
           } catch (e) {}
         }
@@ -164,7 +186,7 @@ bot.on('message', async (msg) => {
       }
       let list = '<b>Alla bokningar</b>\n\n';
       bookings.slice(-20).reverse().forEach((b, i) => {
-        list += `${i + 1}. ${b.hotel} | ${b.startDate}–${b.endDate} | ${b.price || '-'} kr | ${b.status}\n`;
+      list += `${i + 1}. ${b.hotel} | ${b.startDate}–${b.endDate} | Kund: ${b.customerPrice || '-'} kr | Vinst: ${b.profit || '-'} kr | ${b.status}\n`;
       });
       await bot.sendMessage(chatId, list, { parse_mode: 'HTML' });
       return;
@@ -173,10 +195,10 @@ bot.on('message', async (msg) => {
     if (text === '/statistik') {
       const total = bookings.length;
       const approved = bookings.filter(b => b.status === 'godkänd').length;
-      const totalRevenue = bookings.reduce((sum, b) => sum + (b.price || 0), 0);
+      const totalProfit = bookings.reduce((sum, b) => sum + (b.profit || 0), 0);
       await bot.sendMessage(
         chatId,
-        `<b>Statistik</b>\n\nTotalt: ${total}\nGodkända: ${approved}\nTotal omsättning: ${totalRevenue} kr`,
+        `<b>Statistik</b>\n\nTotalt: ${total}\nGodkända: ${approved}\nTotal vinst: ${totalProfit} kr`,
         { parse_mode: 'HTML' }
       );
       return;
@@ -209,7 +231,7 @@ bot.on('message', async (msg) => {
     }
     let statusMsg = '<b>Dina bokningar</b>\n\n';
     myBookings.forEach(b => {
-      statusMsg += `Hotell: ${b.hotel}\nDatum: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPris: ${b.price || '-'} kr\n\n`;
+      statusMsg += `Hotell: ${b.hotel}\nDatum: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPris: ${b.customerPrice || '-'} kr\n\n`;
     });
     await bot.sendMessage(chatId, statusMsg, { parse_mode: 'HTML' });
     return;
