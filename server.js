@@ -139,7 +139,7 @@ bot.on('message', async (msg) => {
           hotelPrice,
           customerPrice,
           profit,
-          status: 'godkänd',
+          status: 'Bokad',
           createdAt: new Date().toISOString(),
         };
         bookings.push(finalBooking);
@@ -186,7 +186,7 @@ bot.on('message', async (msg) => {
       }
       let list = '<b>Alla bokningar</b>\n\n';
       bookings.slice(-20).reverse().forEach((b, i) => {
-      list += `${i + 1}. ${b.hotel} | ${b.startDate}–${b.endDate} | Kund: ${b.customerPrice || '-'} kr | Vinst: ${b.profit || '-'} kr | ${b.status}\n`;
+        list += `${i + 1}. ${b.names?.[0] || 'Okänd'} | ${b.hotel} | ${b.startDate} | ${b.customerPrice || '-'} kr | ${b.status}\n`;
       });
       await bot.sendMessage(chatId, list, { parse_mode: 'HTML' });
       return;
@@ -194,7 +194,7 @@ bot.on('message', async (msg) => {
 
     if (text === '/statistik') {
       const total = bookings.length;
-      const approved = bookings.filter(b => b.status === 'godkänd').length;
+      const approved = bookings.filter(b => b.status === 'Bokad').length;
       const totalProfit = bookings.reduce((sum, b) => sum + (b.profit || 0), 0);
       await bot.sendMessage(
         chatId,
@@ -238,8 +238,9 @@ bot.on('message', async (msg) => {
   }
 
   // Vanligt meddelande från kund
-  customerChats.set(chatId, { lastMessage: text });
-  const forward = `<b>Meddelande från kund</b> (ID: ${chatId})\n\n${text}\n\n<i>Svara genom att svara på det här meddelandet.</i>`;
+  const customerName = msg.from.first_name || 'Kund';
+  customerChats.set(chatId, { lastMessage: text, name: customerName });
+  const forward = `<b>Meddelande från ${customerName}</b> (ID: ${chatId})\n\n${text}\n\n<i>Svara genom att svara på det här meddelandet.</i>`;
   await bot.sendMessage(ADMIN_CHAT_ID, forward, { parse_mode: 'HTML' });
 });
 
