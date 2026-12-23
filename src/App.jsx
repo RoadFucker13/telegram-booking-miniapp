@@ -236,7 +236,7 @@ function App() {
       {step === 6 && (
         <div className="step">
           <label>Namn på bokningen</label>
-          <p className="hint">Skriv <strong>endast förnamn och efternamn</strong>. Inga mellannamn.</p>
+          <p className="hint">Skriv <strong>förnamn och efternamn</strong> med mellanslag (minst 2 bokstäver vardera). Inga mellannamn.</p>
           {formData.names.map((name, i) => (
             <div key={i}>
               <label>Namn för rum {i + 1}</label>
@@ -254,7 +254,15 @@ function App() {
           ))}
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep} disabled={formData.names.some(n => !n.trim())}>Nästa</button>
+            <button
+              onClick={nextStep}
+              disabled={formData.names.some(n => {
+                const parts = n.trim().split(/\s+/);
+                return parts.length < 2 || parts.some(p => p.length < 2);
+              })}
+            >
+              Nästa
+            </button>
           </div>
         </div>
       )}
