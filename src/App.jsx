@@ -101,8 +101,8 @@ function App() {
 
   return (
     <div className="app">
-      <h1>Bokning</h1>
-      <p>Steg {step} av 13</p>
+      <img src="/logo.jpg" alt="Logo" className="logo" />
+      <p>Steg {step} av 14</p>
 
       {step === 1 && (
         <div className="step">
