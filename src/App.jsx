@@ -236,7 +236,7 @@ function App() {
       {step === 6 && (
         <div className="step">
           <label>Namn på bokningen</label>
-          <p className="hint">Ett namn per rum. Övriga gäster checkar in med ID på plats.</p>
+          <p className="hint">Skriv <strong>endast förnamn och efternamn</strong>. Inga mellannamn.</p>
           {formData.names.map((name, i) => (
             <div key={i}>
               <label>Namn för rum {i + 1}</label>
@@ -254,7 +254,7 @@ function App() {
           ))}
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+            <button onClick={nextStep} disabled={formData.names.some(n => !n.trim())}>Nästa</button>
           </div>
         </div>
       )}
