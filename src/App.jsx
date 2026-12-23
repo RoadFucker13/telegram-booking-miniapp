@@ -107,6 +107,7 @@ function App() {
       {step === 1 && (
         <div className="step">
           <label>Hotell</label>
+          <p className="hint">Skriv in hotellets namn som det står på bokningssidan.</p>
           <input
             type="text"
             placeholder="Hotellets namn"
@@ -218,6 +219,7 @@ function App() {
       {step === 5 && (
         <div className="step">
           <label>Rumstyp</label>
+          <p className="hint">Skriv vilken typ av rum du vill ha (t.ex. standard, twin, suite). Kolla på hotellets sida vad som finns.</p>
           <input
             type="text"
             placeholder="standard room, twin room, suite"
@@ -234,6 +236,7 @@ function App() {
       {step === 6 && (
         <div className="step">
           <label>Namn på bokningen</label>
+          <p className="hint">Ett namn per rum. Övriga gäster checkar in med ID på plats.</p>
           {formData.names.map((name, i) => (
             <div key={i}>
               <label>Namn för rum {i + 1}</label>
