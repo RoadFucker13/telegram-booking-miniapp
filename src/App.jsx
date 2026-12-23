@@ -107,7 +107,7 @@ function App() {
       {step === 1 && (
         <div className="step">
           <label>Hotell</label>
-          <p className="hint">Skriv in hotellets namn som det står på bokningssidan.</p>
+          <p className="hint">Skriv in hotellets fullständiga namn som det står på Hotels.com så att jag enkelt kan hitta det.</p>
           <input
             type="text"
             placeholder="Hotellets namn"
