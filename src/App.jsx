@@ -3,6 +3,7 @@ import './App.css'
 
 function App() {
   const [step, setStep] = useState(1)
+  const [lang, setLang] = useState('sv')
   const [customerChatId, setCustomerChatId] = useState(null)
   const [formData, setFormData] = useState({
     hotel: '',
@@ -33,7 +34,84 @@ function App() {
     }
   }, [])
 
-  const tillvalOptions = [
+  const t = {
+    sv: {
+      step: 'Steg',
+      of: 'av',
+      next: 'Nästa',
+      back: 'Tillbaka',
+      hotel: 'Hotell',
+      hotelHint: 'Skriv in hotellets fullständiga namn som det står på Hotels.com så att jag enkelt kan hitta det.',
+      hotelPlaceholder: 'Hotellets namn',
+      guests: 'Antal gäster',
+      select: 'Välj antal',
+      children: 'Ja, det finns barn under 18 år',
+      childrenHint: 'Tryck Nästa om det inte finns några barn under 18 år med på resan.',
+      numChildren: 'Antal barn',
+      childAge: 'Ålder barn',
+      rooms: 'Antal rum',
+      roomType: 'Rumstyp',
+      roomHint: 'Skriv vilken typ av rum du vill ha (t.ex. standard, twin, suite). Kolla på Hotels.com vilka rum som finns.',
+      roomPlaceholder: 'standard room, twin room, suite',
+      names: 'Namn på bokningen',
+      nameHint: 'Skriv förnamn och efternamn med mellanslag (minst 2 bokstäver vardera). Inga mellannamn.',
+      namePlaceholder: 'För- och efternamn',
+      nameForRoom: 'Namn för rum',
+      checkin: 'Incheckningsdatum',
+      checkout: 'Utcheckningsdatum',
+      tillval: 'Tillval',
+      tillvalDisclaimer: 'Viktigt: Du ansvarar själv för att kontrollera att hotellet erbjuder de tillval du väljer.',
+      special: 'Speciella önskemål (valfritt)',
+      specialPlaceholder: 'T.ex. med hund, allergier, etc.',
+      payment: 'Hur vill du betala?',
+      receipt: 'Ja, jag vill ha kvitto',
+      contact: 'Kontaktuppgift (valfritt)',
+      contactPlaceholder: 'telefon, mail etc',
+      summary: 'Översikt',
+      approve: 'Godkänn och skicka',
+      warning: 'Kontrollera din bokning noggrant. Namn och datum kan inte ändras efter att bokningen är genomförd, och avbokning är inte möjlig.',
+      startBot: 'För att få bekräftelse och kvitto måste du först starta boten. Tryck på Start i chatten med boten.',
+    },
+    en: {
+      step: 'Step',
+      of: 'of',
+      next: 'Next',
+      back: 'Back',
+      hotel: 'Hotel',
+      hotelHint: 'Enter the full hotel name as it appears on Hotels.com so I can easily find it.',
+      hotelPlaceholder: 'Hotel name',
+      guests: 'Number of guests',
+      select: 'Select',
+      children: 'Yes, there are children under 18',
+      childrenHint: 'Press Next if there are no children under 18 on the trip.',
+      numChildren: 'Number of children',
+      childAge: 'Age of child',
+      rooms: 'Number of rooms',
+      roomType: 'Room type',
+      roomHint: 'Enter the room type you want (e.g. standard, twin, suite). Check Hotels.com for available types.',
+      roomPlaceholder: 'standard room, twin room, suite',
+      names: 'Name on booking',
+      nameHint: 'Enter first and last name with a space (at least 2 letters each). No middle names.',
+      namePlaceholder: 'First and last name',
+      nameForRoom: 'Name for room',
+      checkin: 'Check-in date',
+      checkout: 'Check-out date',
+      tillval: 'Extras',
+      tillvalDisclaimer: 'Important: You are responsible for checking that the hotel offers the extras you select.',
+      special: 'Special requests (optional)',
+      specialPlaceholder: 'E.g. with dog, allergies, etc.',
+      payment: 'How do you want to pay?',
+      receipt: 'Yes, I want a receipt',
+      contact: 'Contact info (optional)',
+      contactPlaceholder: 'phone, email etc',
+      summary: 'Summary',
+      approve: 'Confirm and send',
+      warning: 'Please check your booking carefully. Name and dates cannot be changed after the booking is made, and cancellation is not possible.',
+      startBot: 'To receive confirmation and receipt you must first start the bot. Press Start in the bot chat.',
+    }
+  }
+
+  const txt = t[lang]
     { id: 'frukost', label: 'Frukost' },
     { id: 'halvpension', label: 'Halvpension' },
     { id: 'helpension', label: 'Helpension' },
@@ -102,19 +180,23 @@ function App() {
   return (
     <div className="app">
       <img src="/logo.jpg" alt="Logo" className="logo" />
-      <p>Steg {step} av 14</p>
+      <div className="lang-switch">
+        <button className={lang === 'sv' ? 'active' : ''} onClick={() => setLang('sv')}>SV</button>
+        <button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>EN</button>
+      </div>
+      <p>{txt.step} {step} {txt.of} 14</p>
 
       {step === 1 && (
         <div className="step">
-          <label>Hotell</label>
-          <p className="hint">Skriv in hotellets fullständiga namn som det står på Hotels.com så att jag enkelt kan hitta det.</p>
+          <label>{txt.hotel}</label>
+          <p className="hint">{txt.hotelHint}</p>
           <input
             type="text"
-            placeholder="Hotellets namn"
+            placeholder={txt.hotelPlaceholder}
             value={formData.hotel}
             onChange={(e) => setFormData({ ...formData, hotel: e.target.value })}
           />
-          <button onClick={nextStep} disabled={!formData.hotel}>Nästa</button>
+          <button onClick={nextStep} disabled={!formData.hotel}>{txt.next}</button>
         </div>
       )}
 

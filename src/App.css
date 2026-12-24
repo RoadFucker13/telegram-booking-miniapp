@@ -8,7 +8,26 @@
   box-sizing: border-box;
 }
 
-.logo {
+.lang-switch {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lang-switch button {
+  flex: none;
+  padding: 6px 16px;
+  background: #eee;
+  color: #333;
+  border-radius: 20px;
+  font-size: 14px;
+}
+
+.lang-switch button.active {
+  background: #0088cc;
+  color: white;
+}
   display: block;
   max-width: 180px;
   height: auto;
