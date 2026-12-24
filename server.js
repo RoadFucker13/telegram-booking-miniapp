@@ -176,11 +176,12 @@ bot.on('message', async (msg) => {
         );
 
         if (booking.customerChatId) {
+          const lang = customerLang.get(booking.customerChatId.toString()) || booking.lang || 'sv';
           try {
-            await bot.sendMessage(
-              booking.customerChatId,
-              `Din bokning är nu bokad och klar!\n\nPris: ${customerPrice} kr\n\nOm du valde kvitto skickas det till dig via telefon eller mail.\n\nSkriv /status för att se din bokning.`
-            );
+            const confirmText = lang === 'en'
+              ? `Your booking is now confirmed!\n\nPrice: ${customerPrice} kr\n\nIf you requested a receipt, it will be sent to you by phone or email.\n\nType /status to see your booking.`
+              : `Din bokning är nu bokad och klar!\n\nPris: ${customerPrice} kr\n\nOm du valde kvitto skickas det till dig via telefon eller mail.\n\nSkriv /status för att se din bokning.`;
+            await bot.sendMessage(booking.customerChatId, confirmText);
           } catch (e) {}
         }
         return;
@@ -193,8 +194,12 @@ bot.on('message', async (msg) => {
       pendingBookings.delete(bookingId);
 
       if (booking.customerChatId) {
+        const lang = customerLang.get(booking.customerChatId.toString()) || booking.lang || 'sv';
         try {
-          await bot.sendMessage(booking.customerChatId, `Din bokning kunde inte godkännas:\n\n${text}`);
+          const rejectText = lang === 'en'
+            ? `Your booking could not be approved:\n\n${text}`
+            : `Din bokning kunde inte godkännas:\n\n${text}`;
+          await bot.sendMessage(booking.customerChatId, rejectText);
           await bot.sendMessage(chatId, 'Meddelande skickat.');
         } catch (e) {
           await bot.sendMessage(chatId, 'Kunde inte skicka till kunden.');
