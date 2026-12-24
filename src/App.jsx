@@ -393,6 +393,16 @@ function App() {
               <input
                 type="radio"
                 name="payment"
+                value="Swish"
+                checked={formData.paymentMethod === 'Swish'}
+                onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
+              />
+              Swish (max 5 000 kr)
+            </label>
+            <label className="radio">
+              <input
+                type="radio"
+                name="payment"
                 value="Kontant"
                 checked={formData.paymentMethod === 'Kontant'}
                 onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
