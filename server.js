@@ -246,11 +246,11 @@ bot.on('message', async (msg) => {
       '🇸🇪 Så här gör du:\n' +
       '/boka – Öppna bokningsformuläret\n' +
       '/status – Se dina bokningar\n' +
-      '/kontakt – Skriv till oss i chatten\n\n' +
+      'Vid frågor, skriv direkt i chatten så får du svar vid mån av tid.\n\n' +
       '🇬🇧 Here\'s how it works:\n' +
       '/boka – Open the booking form\n' +
       '/status – See your bookings\n' +
-      '/kontakt – Message us in the chat',
+      'For questions, write directly in the chat and we\'ll reply when we can.',
       { parse_mode: 'HTML' }
     );
     return;
