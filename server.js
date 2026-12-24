@@ -271,7 +271,7 @@ bot.on('message', async (msg) => {
   if (text === '/start') {
     await bot.sendMessage(
       chatId,
-      '<b>Välkommen! / Welcome!</b>\n\n' +
+      '<b>Välkommen! / Welcome! [v2]</b>\n\n' +
       '🇸🇪 Så här gör du:\n' +
       '/boka – Öppna bokningsformuläret\n' +
       '/status – Se dina bokningar\n' +
