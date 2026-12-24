@@ -198,7 +198,24 @@ function App() {
     }
   }
 
-  return (
+  const PAUSED = true; // Sätt till false när du vill gå live
+
+  if (PAUSED) {
+    return (
+      <div className="app">
+        <img src="/logo.jpg" alt="Logo" className="logo" />
+        <div className="step" style={{ textAlign: 'center', marginTop: '40px' }}>
+          <h2 style={{ marginBottom: '16px' }}>På paus</h2>
+          <p style={{ fontSize: '16px', lineHeight: '1.5', color: '#333' }}>
+            På grund av en stor bokning är Hotels på paus fram till <strong>1 februari</strong>.
+          </p>
+          <p style={{ fontSize: '15px', color: '#666', marginTop: '12px' }}>
+            Ber om ursäkt för eventuella problem.
+          </p>
+        </div>
+      </div>
+    );
+  }
     <div className="app">
       <img src="/logo.jpg" alt="Logo" className="logo" />
       {step > 0 && <p>{txt.step} {step} {txt.of} 14</p>}
