@@ -112,6 +112,8 @@ function App() {
   }
 
   const txt = t[lang]
+
+  const tillvalOptions = [
     { id: 'frukost', label: 'Frukost' },
     { id: 'halvpension', label: 'Halvpension' },
     { id: 'helpension', label: 'Helpension' },
