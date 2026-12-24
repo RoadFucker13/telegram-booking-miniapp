@@ -155,6 +155,7 @@ function App() {
             />
             Ja, det finns barn under 18 år
           </label>
+          <p className="hint">Tryck Nästa om det inte finns några barn under 18 år med på resan.</p>
           {formData.hasChildren && (
             <>
               <label>Antal barn</label>
@@ -192,7 +193,15 @@ function App() {
           )}
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+            <button
+              onClick={nextStep}
+              disabled={
+                formData.hasChildren &&
+                (formData.childrenAges.length === 0 || formData.childrenAges.some(age => !age && age !== 0))
+              }
+            >
+              Nästa
+            </button>
           </div>
         </div>
       )}
@@ -219,7 +228,7 @@ function App() {
       {step === 5 && (
         <div className="step">
           <label>Rumstyp</label>
-          <p className="hint">Skriv vilken typ av rum du vill ha (t.ex. standard, twin, suite). Kolla på hotellets sida vad som finns.</p>
+          <p className="hint">Skriv vilken typ av rum du vill ha (t.ex. standard, twin, suite). Kolla på Hotels.com vilka rum som finns.</p>
           <input
             type="text"
             placeholder="standard room, twin room, suite"
@@ -228,7 +237,17 @@ function App() {
           />
           <div className="buttons">
             <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+            <button
+              onClick={() => {
+                if (!formData.roomType.trim()) {
+                  alert('Fyll i vilken typ av rum du önskar. Kolla på Hotels.com för att se vilka rumstyper som finns tillgängliga.');
+                  return;
+                }
+                nextStep();
+              }}
+            >
+              Nästa
+            </button>
           </div>
         </div>
       )}
