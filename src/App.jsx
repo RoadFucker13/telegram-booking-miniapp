@@ -121,6 +121,12 @@ function App() {
       thanks: 'Thank you! Your booking has been sent. You will receive a confirmation here in Telegram.',
       error: 'Something went wrong. Please try again.',
       sendError: 'Could not send. Check that the server is running.',
+      datePast: 'You cannot select a date in the past.',
+      dateSame: 'Check-in and check-out cannot be the same day.',
+      dateTooLong: 'You cannot book more than 29 days in a row.',
+      thanks: 'Thank you! Your booking has been sent. You will receive a confirmation here in Telegram.',
+      error: 'Something went wrong. Please try again.',
+      sendError: 'Could not send. Check that the server is running.',
     }
   }
 
