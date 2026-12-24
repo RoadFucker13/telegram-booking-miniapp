@@ -262,6 +262,7 @@ bot.on('message', async (msg) => {
   }
 
   if (text === '/start') {
+    await bot.sendMessage(chatId, 'TEST: Ny version körs');
     await bot.sendMessage(chatId, 'Välj språk / Choose language:', {
       reply_markup: {
         inline_keyboard: [[
