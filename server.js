@@ -262,15 +262,19 @@ bot.on('message', async (msg) => {
   }
 
   if (text === '/start') {
-    await bot.sendMessage(chatId, 'TEST: Ny version körs');
-    await bot.sendMessage(chatId, 'Välj språk / Choose language:', {
-      reply_markup: {
-        inline_keyboard: [[
-          { text: '🇸🇪 Svenska', callback_data: 'lang_sv' },
-          { text: '🇬🇧 English', callback_data: 'lang_en' }
-        ]]
-      }
-    });
+    await bot.sendMessage(
+      chatId,
+      '<b>Välkommen! / Welcome!</b>\n\n' +
+      '🇸🇪 Så här gör du:\n' +
+      '/boka – Öppna bokningsformuläret\n' +
+      '/status – Se dina bokningar\n' +
+      '/kontakt – Skriv till oss i chatten\n\n' +
+      '🇬🇧 Here\'s how it works:\n' +
+      '/boka – Open the booking form\n' +
+      '/status – See your bookings\n' +
+      '/kontakt – Message us in the chat',
+      { parse_mode: 'HTML' }
+    );
     return;
   }
 
