@@ -25,7 +25,6 @@ if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
 
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
 
-// Ladda bokningar från fil
 let bookings = [];
 if (fs.existsSync(BOOKINGS_FILE)) {
   bookings = JSON.parse(fs.readFileSync(BOOKINGS_FILE, 'utf8'));
@@ -39,9 +38,8 @@ const pendingBookings = new Map();
 const pendingRejects = new Map();
 const pendingPrice = new Map();
 const customerChats = new Map();
-const customerLang = new Map(); // chatId -> 'sv' eller 'en'
+const customerLang = new Map();
 
-// Ta emot bokning från Mini App
 app.post('/api/booking', async (req, res) => {
   const booking = req.body;
   const bookingId = Date.now().toString();
@@ -62,14 +60,14 @@ app.post('/api/booking', async (req, res) => {
   try {
     await bot.sendMessage(ADMIN_CHAT_ID, text, { reply_markup: keyboard, parse_mode: 'HTML' });
 
-    // Skicka status till kunden direkt
     if (booking.customerChatId) {
+      const lang = booking.lang || 'sv';
+      customerLang.set(booking.customerChatId.toString(), lang);
       try {
-        await bot.sendMessage(
-          booking.customerChatId,
-          '✅ Din bokning är mottagen!\n\nStatus: <b>Väntar på godkännande</b>\n\nDu får ett meddelande här när den är klar.',
-          { parse_mode: 'HTML' }
-        );
+        const statusText = lang === 'en'
+          ? '✅ Your booking has been received!\n\nStatus: <b>Waiting for approval</b>\n\nYou will get a message here when it is ready.'
+          : '✅ Din bokning är mottagen!\n\nStatus: <b>Väntar på godkännande</b>\n\nDu får ett meddelande här när den är klar.';
+        await bot.sendMessage(booking.customerChatId, statusText, { parse_mode: 'HTML' });
       } catch (e) {
         console.log('Kunde inte skicka status till kund');
       }
@@ -82,36 +80,11 @@ app.post('/api/booking', async (req, res) => {
   }
 });
 
-// Hantera knapptryck
 bot.on('callback_query', async (query) => {
   const data = query.data;
   const chatId = query.message.chat.id;
 
-  if (data === 'lang_sv') {
-    await bot.answerCallbackQuery(query.id);
-    await bot.editMessageText(
-      '<b>Välkommen!</b>\n\n' +
-      'Så här gör du:\n\n' +
-      '/boka – Öppna bokningsformuläret\n' +
-      '/status – Se dina bokningar\n' +
-      '/kontakt – Skriv till oss i chatten',
-      { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'HTML' }
-    );
-    return;
-  }
-
-  if (data === 'lang_en') {
-    await bot.answerCallbackQuery(query.id);
-    await bot.editMessageText(
-      '<b>Welcome!</b>\n\n' +
-      'Here\'s how it works:\n\n' +
-      '/boka – Open the booking form\n' +
-      '/status – See your bookings\n' +
-      '/kontakt – Message us in the chat',
-      { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'HTML' }
-    );
-    return;
-  }
+  if (data.startsWith('approve_')) {
     const bookingId = data.replace('approve_', '');
     const booking = pendingBookings.get(bookingId);
     if (!booking) {
@@ -139,16 +112,13 @@ bot.on('callback_query', async (query) => {
   }
 });
 
-// Meddelanden
 bot.on('message', async (msg) => {
   const chatId = msg.chat.id.toString();
   const text = msg.text?.trim();
 
   if (!text) return;
 
-  // Admin-kommandon och svar
   if (chatId === String(ADMIN_CHAT_ID)) {
-    // Pris för godkännande (hotellpris)
     for (const [bookingId, booking] of pendingPrice.entries()) {
       const hotelPrice = parseInt(text);
       if (!isNaN(hotelPrice)) {
@@ -188,7 +158,6 @@ bot.on('message', async (msg) => {
       }
     }
 
-    // Avvisning
     for (const [bookingId, booking] of pendingRejects.entries()) {
       pendingRejects.delete(bookingId);
       pendingBookings.delete(bookingId);
@@ -208,7 +177,6 @@ bot.on('message', async (msg) => {
       return;
     }
 
-    // Kommandon
     if (text === '/bokningar') {
       if (bookings.length === 0) {
         await bot.sendMessage(chatId, 'Inga bokningar ännu.');
@@ -234,7 +202,6 @@ bot.on('message', async (msg) => {
       return;
     }
 
-    // Svara kund (reply)
     if (msg.reply_to_message) {
       const replyText = msg.reply_to_message.text || '';
       for (const [custId] of customerChats.entries()) {
@@ -252,7 +219,6 @@ bot.on('message', async (msg) => {
     return;
   }
 
-  // Kund-kommandon
   if (text === '/status') {
     const lang = customerLang.get(chatId) || 'sv';
     const myBookings = bookings.filter(b => b.customerChatId?.toString() === chatId);
@@ -276,7 +242,7 @@ bot.on('message', async (msg) => {
   if (text === '/start') {
     await bot.sendMessage(
       chatId,
-      '<b>Välkommen! / Welcome! [v2]</b>\n\n' +
+      '<b>Välkommen! / Welcome!</b>\n\n' +
       '🇸🇪 Så här gör du:\n' +
       '/boka – Öppna bokningsformuläret\n' +
       '/status – Se dina bokningar\n' +
@@ -291,10 +257,7 @@ bot.on('message', async (msg) => {
   }
 
   if (text === '/kontakt') {
-    await bot.sendMessage(
-      chatId,
-      'Skriv ditt meddelande här i chatten så svarar jag så snart jag kan.'
-    );
+    await bot.sendMessage(chatId, 'Skriv ditt meddelande här i chatten så svarar jag så snart jag kan.');
     return;
   }
 
@@ -310,14 +273,12 @@ bot.on('message', async (msg) => {
     return;
   }
 
-  // Vanligt meddelande från kund
   const customerName = msg.from.first_name || 'Kund';
   customerChats.set(chatId, { lastMessage: text, name: customerName });
   const forward = `<b>Meddelande från ${customerName}</b> (ID: ${chatId})\n\n${text}\n\n<i>Svara genom att svara på det här meddelandet.</i>`;
   await bot.sendMessage(ADMIN_CHAT_ID, forward, { parse_mode: 'HTML' });
 });
 
-// Skicka PDF (admin skickar dokument till boten)
 bot.on('document', async (msg) => {
   if (msg.chat.id.toString() !== String(ADMIN_CHAT_ID)) return;
 
