@@ -216,6 +216,8 @@ function App() {
       </div>
     );
   }
+
+  return (
     <div className="app">
       <img src="/logo.jpg" alt="Logo" className="logo" />
       {step > 0 && <p>{txt.step} {step} {txt.of} 14</p>}
