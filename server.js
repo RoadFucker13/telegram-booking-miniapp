@@ -86,7 +86,31 @@ bot.on('callback_query', async (query) => {
   const data = query.data;
   const chatId = query.message.chat.id;
 
-  if (data.startsWith('approve_')) {
+  if (data === 'lang_sv') {
+    await bot.answerCallbackQuery(query.id);
+    await bot.editMessageText(
+      '<b>Välkommen!</b>\n\n' +
+      'Så här gör du:\n\n' +
+      '/boka – Öppna bokningsformuläret\n' +
+      '/status – Se dina bokningar\n' +
+      '/kontakt – Skriv till oss i chatten',
+      { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'HTML' }
+    );
+    return;
+  }
+
+  if (data === 'lang_en') {
+    await bot.answerCallbackQuery(query.id);
+    await bot.editMessageText(
+      '<b>Welcome!</b>\n\n' +
+      'Here\'s how it works:\n\n' +
+      '/boka – Open the booking form\n' +
+      '/status – See your bookings\n' +
+      '/kontakt – Message us in the chat',
+      { chat_id: query.message.chat.id, message_id: query.message.message_id, parse_mode: 'HTML' }
+    );
+    return;
+  }
     const bookingId = data.replace('approve_', '');
     const booking = pendingBookings.get(bookingId);
     if (!booking) {
@@ -237,17 +261,15 @@ bot.on('message', async (msg) => {
     return;
   }
 
-  if (text === '/start' || text === '/hjälp' || text === '/help') {
-    await bot.sendMessage(
-      chatId,
-      '<b>Välkommen!</b>\n\n' +
-      'Så här gör du:\n\n' +
-      '/boka – Öppna bokningsformuläret\n' +
-      '/status – Se dina bokningar\n' +
-      '/kontakt – Skriv till oss i chatten\n\n' +
-      'Tryck på ett kommando eller skriv det.',
-      { parse_mode: 'HTML' }
-    );
+  if (text === '/start') {
+    await bot.sendMessage(chatId, 'Välj språk / Choose language:', {
+      reply_markup: {
+        inline_keyboard: [[
+          { text: '🇸🇪 Svenska', callback_data: 'lang_sv' },
+          { text: '🇬🇧 English', callback_data: 'lang_en' }
+        ]]
+      }
+    });
     return;
   }
 
@@ -260,11 +282,14 @@ bot.on('message', async (msg) => {
   }
 
   if (text === '/boka') {
-    await bot.sendMessage(
-      chatId,
-      'Tryck på knappen <b>Boka</b> längst ner för att öppna formuläret.',
-      { parse_mode: 'HTML' }
-    );
+    const miniAppUrl = process.env.FRONTEND_URL || 'https://din-miniapp-url.onrender.com';
+    await bot.sendMessage(chatId, 'Tryck på knappen för att öppna bokningen:', {
+      reply_markup: {
+        inline_keyboard: [[
+          { text: 'Boka nu', web_app: { url: miniAppUrl } }
+        ]]
+      }
+    });
     return;
   }
 
