@@ -222,11 +222,11 @@ bot.on('message', async (msg) => {
     return;
   }
 
-  // Kund
+  // Kund-kommandon
   if (text === '/status') {
     const myBookings = bookings.filter(b => b.customerChatId?.toString() === chatId);
     if (myBookings.length === 0) {
-      await bot.sendMessage(chatId, 'Du har inga bokningar.');
+      await bot.sendMessage(chatId, 'Du har inga bokningar ännu.');
       return;
     }
     let statusMsg = '<b>Dina bokningar</b>\n\n';
@@ -234,6 +234,37 @@ bot.on('message', async (msg) => {
       statusMsg += `Hotell: ${b.hotel}\nDatum: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPris: ${b.customerPrice || '-'} kr\n\n`;
     });
     await bot.sendMessage(chatId, statusMsg, { parse_mode: 'HTML' });
+    return;
+  }
+
+  if (text === '/start' || text === '/hjälp' || text === '/help') {
+    await bot.sendMessage(
+      chatId,
+      '<b>Välkommen!</b>\n\n' +
+      'Så här gör du:\n\n' +
+      '/boka – Öppna bokningsformuläret\n' +
+      '/status – Se dina bokningar\n' +
+      '/kontakt – Skriv till oss i chatten\n\n' +
+      'Tryck på ett kommando eller skriv det.',
+      { parse_mode: 'HTML' }
+    );
+    return;
+  }
+
+  if (text === '/kontakt') {
+    await bot.sendMessage(
+      chatId,
+      'Skriv ditt meddelande här i chatten så svarar jag så snart jag kan.'
+    );
+    return;
+  }
+
+  if (text === '/boka') {
+    await bot.sendMessage(
+      chatId,
+      'Tryck på knappen <b>Boka</b> längst ner för att öppna formuläret.',
+      { parse_mode: 'HTML' }
+    );
     return;
   }
 
