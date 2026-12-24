@@ -506,7 +506,7 @@ function App() {
 
       {step === 11 && (
         <div className="step">
-          <label>{txt.receipt}</label>
+          <label>Kvitto?</label>
           <div className="payment-options">
             <label className="radio">
               <input
@@ -515,7 +515,7 @@ function App() {
                 checked={formData.wantsReceipt === true}
                 onChange={() => setFormData({ ...formData, wantsReceipt: true })}
               />
-              {lang === 'sv' ? 'Ja (PDF)' : 'Yes (PDF)'}
+              Ja (PDF)
             </label>
             <label className="radio">
               <input
@@ -524,7 +524,7 @@ function App() {
                 checked={formData.wantsReceipt === false}
                 onChange={() => setFormData({ ...formData, wantsReceipt: false })}
               />
-              {lang === 'sv' ? 'Nej, det behövs inte' : 'No, not needed'}
+              Nej, det behövs inte
             </label>
           </div>
           <div className="buttons">
