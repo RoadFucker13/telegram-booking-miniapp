@@ -262,14 +262,12 @@ bot.on('message', async (msg) => {
   }
 
   if (text === '/boka') {
-    const miniAppUrl = process.env.FRONTEND_URL || 'https://din-miniapp-url.onrender.com';
-    await bot.sendMessage(chatId, 'Tryck på knappen för att öppna bokningen:', {
-      reply_markup: {
-        inline_keyboard: [[
-          { text: 'Boka nu', web_app: { url: miniAppUrl } }
-        ]]
-      }
-    });
+    const miniAppUrl = process.env.FRONTEND_URL || 'https://telegram-booking-miniapp-b8we.onrender.com';
+    await bot.sendMessage(
+      chatId,
+      `Tryck på knappen <b>Boka</b> längst ner till vänster för att öppna formuläret.\n\nEller öppna direkt här:\n${miniAppUrl}`,
+      { parse_mode: 'HTML' }
+    );
     return;
   }
 
