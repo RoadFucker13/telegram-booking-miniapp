@@ -394,19 +394,42 @@ function App() {
           <input
             type="date"
             value={formData.startDate}
-            min={new Date().toISOString().split('T')[0]}
+            min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0]}
             onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
           />
           <label>{txt.checkout}</label>
           <input
             type="date"
             value={formData.endDate}
-            min={formData.startDate || new Date().toISOString().split('T')[0]}
+            min={formData.startDate ? new Date(new Date(formData.startDate).getTime() + 86400000).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]}
             onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
           />
           <div className="buttons">
             <button onClick={prevStep}>{txt.back}</button>
-            <button onClick={nextStep} disabled={!formData.startDate || !formData.endDate || formData.endDate < formData.startDate}>{txt.next}</button>
+            <button
+              onClick={() => {
+                const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+                if (formData.startDate < today || formData.endDate < today) {
+                  alert(txt.datePast);
+                  return;
+                }
+                if (formData.startDate === formData.endDate) {
+                  alert(txt.dateSame);
+                  return;
+                }
+                const start = new Date(formData.startDate);
+                const end = new Date(formData.endDate);
+                const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+                if (days > 29) {
+                  alert(txt.dateTooLong);
+                  return;
+                }
+                nextStep();
+              }}
+              disabled={!formData.startDate || !formData.endDate}
+            >
+              {txt.next}
+            </button>
           </div>
         </div>
       )}
