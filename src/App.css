@@ -8,7 +8,18 @@
   box-sizing: border-box;
 }
 
-.lang-switch {
+.lang-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.lang-choice button {
+  padding: 18px;
+  font-size: 18px;
+  border-radius: 12px;
+}
   display: flex;
   justify-content: center;
   gap: 8px;

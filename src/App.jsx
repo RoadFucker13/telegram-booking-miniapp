@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import './App.css'
 
 function App() {
-  const [step, setStep] = useState(1)
+  const [step, setStep] = useState(0)
   const [lang, setLang] = useState('sv')
   const [customerChatId, setCustomerChatId] = useState(null)
   const [formData, setFormData] = useState({
@@ -20,6 +20,7 @@ function App() {
     specialRequests: '',
     paymentMethod: '',
     wantsReceipt: false,
+    contactInfo: '',
   })
 
   useEffect(() => {
@@ -40,6 +41,7 @@ function App() {
       of: 'av',
       next: 'Nästa',
       back: 'Tillbaka',
+      chooseLang: 'Välj språk',
       hotel: 'Hotell',
       hotelHint: 'Skriv in hotellets fullständiga namn som det står på Hotels.com så att jag enkelt kan hitta det.',
       hotelPlaceholder: 'Hotellets namn',
@@ -49,10 +51,12 @@ function App() {
       childrenHint: 'Tryck Nästa om det inte finns några barn under 18 år med på resan.',
       numChildren: 'Antal barn',
       childAge: 'Ålder barn',
+      agePlaceholder: 'Ålder',
       rooms: 'Antal rum',
       roomType: 'Rumstyp',
       roomHint: 'Skriv vilken typ av rum du vill ha (t.ex. standard, twin, suite). Kolla på Hotels.com vilka rum som finns.',
       roomPlaceholder: 'standard room, twin room, suite',
+      roomError: 'Fyll i vilken typ av rum du önskar. Kolla på Hotels.com för att se vilka rumstyper som finns tillgängliga.',
       names: 'Namn på bokningen',
       nameHint: 'Skriv förnamn och efternamn med mellanslag (minst 2 bokstäver vardera). Inga mellannamn.',
       namePlaceholder: 'För- och efternamn',
@@ -71,12 +75,16 @@ function App() {
       approve: 'Godkänn och skicka',
       warning: 'Kontrollera din bokning noggrant. Namn och datum kan inte ändras efter att bokningen är genomförd, och avbokning är inte möjlig.',
       startBot: 'För att få bekräftelse och kvitto måste du först starta boten. Tryck på Start i chatten med boten.',
+      thanks: 'Tack! Din bokning har skickats. Du får en bekräftelse här i Telegram.',
+      error: 'Något gick fel. Försök igen.',
+      sendError: 'Kunde inte skicka. Kontrollera att servern är igång.',
     },
     en: {
       step: 'Step',
       of: 'of',
       next: 'Next',
       back: 'Back',
+      chooseLang: 'Choose language',
       hotel: 'Hotel',
       hotelHint: 'Enter the full hotel name as it appears on Hotels.com so I can easily find it.',
       hotelPlaceholder: 'Hotel name',
@@ -86,10 +94,12 @@ function App() {
       childrenHint: 'Press Next if there are no children under 18 on the trip.',
       numChildren: 'Number of children',
       childAge: 'Age of child',
+      agePlaceholder: 'Age',
       rooms: 'Number of rooms',
       roomType: 'Room type',
       roomHint: 'Enter the room type you want (e.g. standard, twin, suite). Check Hotels.com for available types.',
       roomPlaceholder: 'standard room, twin room, suite',
+      roomError: 'Please enter the room type you want. Check Hotels.com for available room types.',
       names: 'Name on booking',
       nameHint: 'Enter first and last name with a space (at least 2 letters each). No middle names.',
       namePlaceholder: 'First and last name',
@@ -108,15 +118,18 @@ function App() {
       approve: 'Confirm and send',
       warning: 'Please check your booking carefully. Name and dates cannot be changed after the booking is made, and cancellation is not possible.',
       startBot: 'To receive confirmation and receipt you must first start the bot. Press Start in the bot chat.',
+      thanks: 'Thank you! Your booking has been sent. You will receive a confirmation here in Telegram.',
+      error: 'Something went wrong. Please try again.',
+      sendError: 'Could not send. Check that the server is running.',
     }
   }
 
   const txt = t[lang]
 
   const tillvalOptions = [
-    { id: 'frukost', label: 'Frukost' },
-    { id: 'halvpension', label: 'Halvpension' },
-    { id: 'helpension', label: 'Helpension' },
+    { id: 'frukost', label: lang === 'sv' ? 'Frukost' : 'Breakfast' },
+    { id: 'halvpension', label: lang === 'sv' ? 'Halvpension' : 'Half board' },
+    { id: 'helpension', label: lang === 'sv' ? 'Helpension' : 'Full board' },
     { id: 'allinclusive', label: 'All Inclusive' },
   ]
 
@@ -166,15 +179,15 @@ function App() {
       })
 
       if (res.ok) {
-        alert('Tack! Din bokning har skickats. Du får en bekräftelse här i Telegram.')
+        alert(txt.thanks)
         if (window.Telegram?.WebApp) {
           window.Telegram.WebApp.close()
         }
       } else {
-        alert('Något gick fel. Försök igen.')
+        alert(txt.error)
       }
     } catch (err) {
-      alert('Kunde inte skicka. Kontrollera att servern är igång.')
+      alert(txt.sendError)
       console.error(err)
     }
   }
@@ -182,11 +195,17 @@ function App() {
   return (
     <div className="app">
       <img src="/logo.jpg" alt="Logo" className="logo" />
-      <div className="lang-switch">
-        <button className={lang === 'sv' ? 'active' : ''} onClick={() => setLang('sv')}>SV</button>
-        <button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>EN</button>
-      </div>
-      <p>{txt.step} {step} {txt.of} 14</p>
+      {step > 0 && <p>{txt.step} {step} {txt.of} 14</p>}
+
+      {step === 0 && (
+        <div className="step">
+          <label>{txt.chooseLang}</label>
+          <div className="lang-choice">
+            <button onClick={() => { setLang('sv'); nextStep(); }}>🇸🇪 Svenska</button>
+            <button onClick={() => { setLang('en'); nextStep(); }}>🇬🇧 English</button>
+          </div>
+        </div>
+      )}
 
       {step === 1 && (
         <div className="step">
@@ -198,25 +217,28 @@ function App() {
             value={formData.hotel}
             onChange={(e) => setFormData({ ...formData, hotel: e.target.value })}
           />
-          <button onClick={nextStep} disabled={!formData.hotel}>{txt.next}</button>
+          <div className="buttons">
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep} disabled={!formData.hotel}>{txt.next}</button>
+          </div>
         </div>
       )}
 
       {step === 2 && (
         <div className="step">
-          <label>Antal gäster</label>
+          <label>{txt.guests}</label>
           <select
             value={formData.guests}
             onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
           >
-            <option value="">Välj antal</option>
+            <option value="">{txt.select}</option>
             {[1,2,3,4,5,6,7,8,9,10].map(n => (
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep} disabled={!formData.guests}>Nästa</button>
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep} disabled={!formData.guests}>{txt.next}</button>
           </div>
         </div>
       )}
@@ -237,33 +259,29 @@ function App() {
                 })
               }}
             />
-            Ja, det finns barn under 18 år
+            {txt.children}
           </label>
-          <p className="hint">Tryck Nästa om det inte finns några barn under 18 år med på resan.</p>
+          <p className="hint">{txt.childrenHint}</p>
           {formData.hasChildren && (
             <>
-              <label>Antal barn</label>
+              <label>{txt.numChildren}</label>
               <select
                 value={formData.numberOfChildren}
-                onChange={(e) => {
-                  const count = parseInt(e.target.value) || 0
-                  const ages = Array(count).fill('').map((_, i) => formData.childrenAges[i] || '')
-                  setFormData({ ...formData, numberOfChildren: e.target.value, childrenAges: ages })
-                }}
+                onChange={(e) => updateChildren(e.target.value)}
               >
-                <option value="">Välj antal</option>
+                <option value="">{txt.select}</option>
                 {[1,2,3,4,5,6].map(n => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </select>
               {formData.childrenAges.map((age, i) => (
                 <div key={i}>
-                  <label>Ålder barn {i + 1}</label>
+                  <label>{txt.childAge} {i + 1}</label>
                   <input
                     type="number"
                     min="0"
                     max="17"
-                    placeholder="Ålder"
+                    placeholder={txt.agePlaceholder}
                     value={age}
                     onChange={(e) => {
                       const newAges = [...formData.childrenAges]
@@ -276,7 +294,7 @@ function App() {
             </>
           )}
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
+            <button onClick={prevStep}>{txt.back}</button>
             <button
               onClick={nextStep}
               disabled={
@@ -284,7 +302,7 @@ function App() {
                 (formData.childrenAges.length === 0 || formData.childrenAges.some(age => !age && age !== 0))
               }
             >
-              Nästa
+              {txt.next}
             </button>
           </div>
         </div>
@@ -292,45 +310,45 @@ function App() {
 
       {step === 4 && (
         <div className="step">
-          <label>Antal rum</label>
+          <label>{txt.rooms}</label>
           <select
             value={formData.numberOfRooms}
             onChange={(e) => updateRooms(parseInt(e.target.value) || 1)}
           >
-            <option value="">Välj antal</option>
+            <option value="">{txt.select}</option>
             {[1,2,3,4,5,6,7,8].map(n => (
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep} disabled={!formData.numberOfRooms}>Nästa</button>
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep} disabled={!formData.numberOfRooms}>{txt.next}</button>
           </div>
         </div>
       )}
 
       {step === 5 && (
         <div className="step">
-          <label>Rumstyp</label>
-          <p className="hint">Skriv vilken typ av rum du vill ha (t.ex. standard, twin, suite). Kolla på Hotels.com vilka rum som finns.</p>
+          <label>{txt.roomType}</label>
+          <p className="hint">{txt.roomHint}</p>
           <input
             type="text"
-            placeholder="standard room, twin room, suite"
+            placeholder={txt.roomPlaceholder}
             value={formData.roomType}
             onChange={(e) => setFormData({ ...formData, roomType: e.target.value })}
           />
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
+            <button onClick={prevStep}>{txt.back}</button>
             <button
               onClick={() => {
                 if (!formData.roomType.trim()) {
-                  alert('Fyll i vilken typ av rum du önskar. Kolla på Hotels.com för att se vilka rumstyper som finns tillgängliga.');
+                  alert(txt.roomError);
                   return;
                 }
                 nextStep();
               }}
             >
-              Nästa
+              {txt.next}
             </button>
           </div>
         </div>
@@ -338,14 +356,14 @@ function App() {
 
       {step === 6 && (
         <div className="step">
-          <label>Namn på bokningen</label>
-          <p className="hint">Skriv <strong>förnamn och efternamn</strong> med mellanslag (minst 2 bokstäver vardera). Inga mellannamn.</p>
+          <label>{txt.names}</label>
+          <p className="hint">{txt.nameHint}</p>
           {formData.names.map((name, i) => (
             <div key={i}>
-              <label>Namn för rum {i + 1}</label>
+              <label>{txt.nameForRoom} {i + 1}</label>
               <input
                 type="text"
-                placeholder="För- och efternamn"
+                placeholder={txt.namePlaceholder}
                 value={name}
                 onChange={(e) => {
                   const newNames = [...formData.names]
@@ -356,7 +374,7 @@ function App() {
             </div>
           ))}
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
+            <button onClick={prevStep}>{txt.back}</button>
             <button
               onClick={nextStep}
               disabled={formData.names.some(n => {
@@ -364,7 +382,7 @@ function App() {
                 return parts.length < 2 || parts.some(p => p.length < 2);
               })}
             >
-              Nästa
+              {txt.next}
             </button>
           </div>
         </div>
@@ -372,136 +390,92 @@ function App() {
 
       {step === 7 && (
         <div className="step">
-          <label>Incheckningsdatum</label>
+          <label>{txt.checkin}</label>
           <input
             type="date"
             value={formData.startDate}
+            min={new Date().toISOString().split('T')[0]}
             onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
           />
+          <label>{txt.checkout}</label>
+          <input
+            type="date"
+            value={formData.endDate}
+            min={formData.startDate || new Date().toISOString().split('T')[0]}
+            onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+          />
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep} disabled={!formData.startDate}>Nästa</button>
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep} disabled={!formData.startDate || !formData.endDate || formData.endDate < formData.startDate}>{txt.next}</button>
           </div>
         </div>
       )}
 
       {step === 8 && (
         <div className="step">
-          <label>Utcheckningsdatum</label>
-          <input
-            type="date"
-            value={formData.endDate}
-            min={formData.startDate}
-            onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-          />
-          {formData.endDate && formData.endDate <= formData.startDate && (
-            <p style={{ color: 'red', fontSize: '14px', margin: '4px 0' }}>
-              Utcheckning måste vara efter incheckning
-            </p>
-          )}
+          <label>{txt.tillval}</label>
+          <p className="disclaimer">{txt.tillvalDisclaimer}</p>
+          {tillvalOptions.map((opt) => (
+            <label key={opt.id} className="checkbox">
+              <input
+                type="checkbox"
+                checked={formData.tillval.includes(opt.id)}
+                onChange={() => handleTillvalChange(opt.id)}
+              />
+              {opt.label}
+            </label>
+          ))}
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button
-              onClick={nextStep}
-              disabled={!formData.endDate || formData.endDate <= formData.startDate}
-            >
-              Nästa
-            </button>
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep}>{txt.next}</button>
           </div>
         </div>
       )}
 
       {step === 9 && (
         <div className="step">
-          <p className="disclaimer">
-            Viktigt: Du ansvarar själv för att kontrollera att hotellet erbjuder de tillval du väljer.
-          </p>
-          <label>Tillval</label>
-          {tillvalOptions.map((option) => (
-            <label key={option.id} className="checkbox">
-              <input
-                type="checkbox"
-                checked={formData.tillval.includes(option.id)}
-                onChange={() => handleTillvalChange(option.id)}
-              />
-              {option.label}
-            </label>
-          ))}
+          <label>{txt.special}</label>
+          <textarea
+            placeholder={txt.specialPlaceholder}
+            value={formData.specialRequests}
+            onChange={(e) => setFormData({ ...formData, specialRequests: e.target.value })}
+          />
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep}>{txt.next}</button>
           </div>
         </div>
       )}
 
       {step === 10 && (
         <div className="step">
-          <label>Speciella önskemål (valfritt)</label>
-          <textarea
-            placeholder="T.ex. med hund, allergier, etc."
-            value={formData.specialRequests}
-            onChange={(e) => setFormData({ ...formData, specialRequests: e.target.value })}
-          />
+          <label>{txt.payment}</label>
+          <div className="payment-options">
+            <label className="radio">
+              <input type="radio" name="payment" value="Revolut" checked={formData.paymentMethod === 'Revolut'} onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })} />
+              Revolut
+            </label>
+            <label className="radio">
+              <input type="radio" name="payment" value="Bitcoin" checked={formData.paymentMethod === 'Bitcoin'} onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })} />
+              Bitcoin
+            </label>
+            <label className="radio">
+              <input type="radio" name="payment" value="Swish" checked={formData.paymentMethod === 'Swish'} onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })} />
+              Swish (max 5 000 kr)
+            </label>
+            <label className="radio">
+              <input type="radio" name="payment" value="Kontant" checked={formData.paymentMethod === 'Kontant'} onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })} />
+              Kontant
+            </label>
+          </div>
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep} disabled={!formData.paymentMethod}>{txt.next}</button>
           </div>
         </div>
       )}
 
       {step === 11 && (
-        <div className="step">
-          <label>Hur vill du betala?</label>
-          <div className="payment-options">
-            <label className="radio">
-              <input
-                type="radio"
-                name="payment"
-                value="Revolut"
-                checked={formData.paymentMethod === 'Revolut'}
-                onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
-              />
-              Revolut
-            </label>
-            <label className="radio">
-              <input
-                type="radio"
-                name="payment"
-                value="Bitcoin"
-                checked={formData.paymentMethod === 'Bitcoin'}
-                onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
-              />
-              Bitcoin
-            </label>
-            <label className="radio">
-              <input
-                type="radio"
-                name="payment"
-                value="Swish"
-                checked={formData.paymentMethod === 'Swish'}
-                onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
-              />
-              Swish (max 5 000 kr)
-            </label>
-            <label className="radio">
-              <input
-                type="radio"
-                name="payment"
-                value="Kontant"
-                checked={formData.paymentMethod === 'Kontant'}
-                onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
-              />
-              Kontant
-            </label>
-          </div>
-          <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep} disabled={!formData.paymentMethod}>Nästa</button>
-          </div>
-        </div>
-      )}
-
-      {step === 12 && (
         <div className="step">
           <label className="checkbox">
             <input
@@ -509,82 +483,54 @@ function App() {
               checked={formData.wantsReceipt}
               onChange={(e) => setFormData({ ...formData, wantsReceipt: e.target.checked })}
             />
-            Ja, jag vill ha kvitto
+            {txt.receipt}
           </label>
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep}>{txt.next}</button>
+          </div>
+        </div>
+      )}
+
+      {step === 12 && (
+        <div className="step">
+          <label>{txt.contact}</label>
+          <input
+            type="text"
+            placeholder={txt.contactPlaceholder}
+            value={formData.contactInfo}
+            onChange={(e) => setFormData({ ...formData, contactInfo: e.target.value })}
+          />
+          <div className="buttons">
+            <button onClick={prevStep}>{txt.back}</button>
+            <button onClick={nextStep}>{txt.next}</button>
           </div>
         </div>
       )}
 
       {step === 13 && (
         <div className="step">
-          <label>Kontaktuppgift (valfritt)</label>
-          <input
-            type="text"
-            placeholder="telefon, mail etc"
-            value={formData.contactInfo}
-            onChange={(e) => setFormData({ ...formData, contactInfo: e.target.value })}
-          />
-          <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={nextStep}>Nästa</button>
+          <h2>{txt.summary}</h2>
+          <div className="warning">{txt.warning}</div>
+          <div className="summary">
+            <p><strong>{txt.hotel}:</strong> {formData.hotel}</p>
+            <p><strong>{txt.guests}:</strong> {formData.guests}</p>
+            {formData.hasChildren && <p><strong>{txt.numChildren}:</strong> {formData.numberOfChildren} ({formData.childrenAges.join(', ')})</p>}
+            <p><strong>{txt.rooms}:</strong> {formData.numberOfRooms}</p>
+            <p><strong>{txt.roomType}:</strong> {formData.roomType}</p>
+            <p><strong>{txt.names}:</strong> {formData.names.join(', ')}</p>
+            <p><strong>{txt.checkin}:</strong> {formData.startDate} – {formData.endDate}</p>
+            <p><strong>{txt.tillval}:</strong> {formData.tillval.length ? formData.tillval.map(id => tillvalOptions.find(o => o.id === id)?.label).join(', ') : (lang === 'sv' ? 'Inga' : 'None')}</p>
+            {formData.specialRequests && <p><strong>{txt.special}:</strong> {formData.specialRequests}</p>}
+            <p><strong>{txt.payment}:</strong> {formData.paymentMethod}</p>
+            <p><strong>Kvitto:</strong> {formData.wantsReceipt ? (lang === 'sv' ? 'Ja' : 'Yes') : (lang === 'sv' ? 'Nej' : 'No')}</p>
+            {formData.contactInfo && <p><strong>{txt.contact}:</strong> {formData.contactInfo}</p>}
           </div>
-        </div>
-      )}
-
-      {step === 14 && (
-        <div className="step summary">
-          <h2>Översikt</h2>
-          <p className="warning">
-            Kontrollera din bokning noggrant. Namn och datum kan inte ändras efter att bokningen är genomförd, och avbokning är inte möjlig.
-          </p>
-          <p><strong>Hotell:</strong> {formData.hotel}</p>
-          <p><strong>Antal gäster:</strong> {formData.guests}</p>
-          {formData.hasChildren && (
-            <p>
-              <strong>Barn:</strong> {formData.numberOfChildren} st, åldrar: {formData.childrenAges.join(', ')}
-            </p>
-          )}
-          <p><strong>Antal rum:</strong> {formData.numberOfRooms}</p>
-          <p><strong>Rumstyp:</strong> {formData.roomType}</p>
-          <p><strong>Namn:</strong> {formData.names.join(', ')}</p>
-          <p>
-            <strong>Datum:</strong> {formData.startDate} – {formData.endDate}
-          </p>
-          <p>
-            <strong>Tillval:</strong> {formData.tillval.length ? formData.tillval.join(', ') : 'Inga'}
-          </p>
-          {formData.specialRequests && (
-            <p>
-              <strong>Önskemål:</strong> {formData.specialRequests}
-            </p>
-          )}
-          <p>
-            <strong>Betalning:</strong> {formData.paymentMethod || '-'}
-          </p>
-          <p>
-            <strong>Kvitto:</strong> {formData.wantsReceipt ? 'Ja' : 'Nej'}
-          </p>
-          {formData.contactInfo && (
-            <p>
-              <strong>Kontakt:</strong> {formData.contactInfo}
-            </p>
-          )}
-
+          <div className="warning">{txt.warning}</div>
           <div className="buttons">
-            <button onClick={prevStep}>Tillbaka</button>
-            <button onClick={submitForm} className="approve">
-              Godkänn och skicka
-            </button>
+            <button onClick={prevStep}>{txt.back}</button>
+            <button className="approve" onClick={submitForm}>{txt.approve}</button>
           </div>
-          <p className="warning">
-            Kontrollera din bokning noggrant. Namn och datum kan inte ändras efter att bokningen är genomförd, och avbokning är inte möjlig.
-          </p>
-          <p className="disclaimer" style={{ marginTop: '12px' }}>
-            För att få bekräftelse och kvitto måste du först starta boten. Tryck på Start i chatten med boten.
-          </p>
         </div>
       )}
     </div>
