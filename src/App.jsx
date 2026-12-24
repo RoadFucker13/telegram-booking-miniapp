@@ -19,7 +19,7 @@ function App() {
     tillval: [],
     specialRequests: '',
     paymentMethod: '',
-    wantsReceipt: false,
+    wantsReceipt: undefined,
     contactInfo: '',
   })
 
@@ -506,17 +506,30 @@ function App() {
 
       {step === 11 && (
         <div className="step">
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={formData.wantsReceipt}
-              onChange={(e) => setFormData({ ...formData, wantsReceipt: e.target.checked })}
-            />
-            {txt.receipt}
-          </label>
+          <label>{txt.receipt}</label>
+          <div className="payment-options">
+            <label className="radio">
+              <input
+                type="radio"
+                name="receipt"
+                checked={formData.wantsReceipt === true}
+                onChange={() => setFormData({ ...formData, wantsReceipt: true })}
+              />
+              {lang === 'sv' ? 'Ja (PDF)' : 'Yes (PDF)'}
+            </label>
+            <label className="radio">
+              <input
+                type="radio"
+                name="receipt"
+                checked={formData.wantsReceipt === false}
+                onChange={() => setFormData({ ...formData, wantsReceipt: false })}
+              />
+              {lang === 'sv' ? 'Nej, det behövs inte' : 'No, not needed'}
+            </label>
+          </div>
           <div className="buttons">
             <button onClick={prevStep}>{txt.back}</button>
-            <button onClick={nextStep}>{txt.next}</button>
+            <button onClick={nextStep} disabled={formData.wantsReceipt === undefined}>{txt.next}</button>
           </div>
         </div>
       )}
