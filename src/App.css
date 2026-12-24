@@ -20,6 +20,8 @@
   font-size: 18px;
   border-radius: 12px;
 }
+
+.lang-switch {
   display: flex;
   justify-content: center;
   gap: 8px;
