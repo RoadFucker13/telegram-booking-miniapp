@@ -168,7 +168,7 @@ function App() {
   const prevStep = () => setStep((s) => s - 1)
 
   const submitForm = async () => {
-    const payload = { ...formData, customerChatId }
+    const payload = { ...formData, customerChatId, lang }
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
     try {

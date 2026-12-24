@@ -39,6 +39,7 @@ const pendingBookings = new Map();
 const pendingRejects = new Map();
 const pendingPrice = new Map();
 const customerChats = new Map();
+const customerLang = new Map(); // chatId -> 'sv' eller 'en'
 
 // Ta emot bokning från Mini App
 app.post('/api/booking', async (req, res) => {
@@ -248,14 +249,20 @@ bot.on('message', async (msg) => {
 
   // Kund-kommandon
   if (text === '/status') {
+    const lang = customerLang.get(chatId) || 'sv';
     const myBookings = bookings.filter(b => b.customerChatId?.toString() === chatId);
     if (myBookings.length === 0) {
-      await bot.sendMessage(chatId, 'Du har inga bokningar ännu.');
+      const noBookings = lang === 'en' ? 'You have no bookings yet.' : 'Du har inga bokningar ännu.';
+      await bot.sendMessage(chatId, noBookings);
       return;
     }
-    let statusMsg = '<b>Dina bokningar</b>\n\n';
+    let statusMsg = lang === 'en' ? '<b>Your bookings</b>\n\n' : '<b>Dina bokningar</b>\n\n';
     myBookings.forEach(b => {
-      statusMsg += `Hotell: ${b.hotel}\nDatum: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPris: ${b.customerPrice || '-'} kr\n\n`;
+      if (lang === 'en') {
+        statusMsg += `Hotel: ${b.hotel}\nDates: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPrice: ${b.customerPrice || '-'} kr\n\n`;
+      } else {
+        statusMsg += `Hotell: ${b.hotel}\nDatum: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPris: ${b.customerPrice || '-'} kr\n\n`;
+      }
     });
     await bot.sendMessage(chatId, statusMsg, { parse_mode: 'HTML' });
     return;
