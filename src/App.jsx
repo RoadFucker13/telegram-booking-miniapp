@@ -198,7 +198,7 @@ function App() {
     }
   }
 
-  const PAUSED = true; // Sätt till false när du vill gå live
+  const PAUSED = false; // Sätt till true för att pausa
 
   if (PAUSED) {
     return (
