@@ -24,7 +24,7 @@ if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
   process.exit(1);
 }
 
-const bot = new TelegramBot(BOT_TOKEN, { polling: true });
+const bot = new TelegramBot(BOT_TOKEN, { polling: { interval: 1000, autoStart: true } });
 
 let bookings = [];
 if (fs.existsSync(BOOKINGS_FILE)) {
@@ -175,26 +175,26 @@ bot.on('message', async (msg) => {
 
         if (booking.customerChatId) {
           const lang = customerLang.get(booking.customerChatId.toString()) || booking.lang || 'sv';
-          const method = booking.paymentMethod || '';
+          const method = (booking.paymentMethod || '').toLowerCase();
           let paymentInfo = '';
 
-          if (method === 'Swish') {
+          if (method.includes('swish')) {
             paymentInfo = lang === 'en'
-              ? `\n\nPay with Swish: 0704917700\nAmount: ${customerPrice} kr`
-              : `\n\nBetala med Swish: 0704917700\nBelopp: ${customerPrice} kr`;
-          } else if (method === 'Bitcoin') {
-            const btcLink = `bitcoin:bc1q9hfc2ejmfp8fxw93yqgaux2s0fz0uv3je03h86?amount=${(customerPrice / 100000).toFixed(8)}`;
+              ? `\n\n📱 Pay with Swish\nNumber: 0704917700\nAmount: ${customerPrice} kr`
+              : `\n\n📱 Betala med Swish\nNummer: 0704917700\nBelopp: ${customerPrice} kr`;
+          } else if (method.includes('bitcoin') || method.includes('btc')) {
+            const btcAmount = (customerPrice / 1000000).toFixed(8);
             paymentInfo = lang === 'en'
-              ? `\n\nPay with Bitcoin:\n${btcLink}`
-              : `\n\nBetala med Bitcoin:\n${btcLink}`;
-          } else if (method === 'Revolut') {
+              ? `\n\n₿ Pay with Bitcoin\nAddress: bc1q9hfc2ejmfp8fxw93yqgaux2s0fz0uv3je03h86\nAmount: ~${btcAmount} BTC`
+              : `\n\n₿ Betala med Bitcoin\nAdress: bc1q9hfc2ejmfp8fxw93yqgaux2s0fz0uv3je03h86\nBelopp: ~${btcAmount} BTC`;
+          } else if (method.includes('revolut')) {
             paymentInfo = lang === 'en'
-              ? `\n\nPay with Revolut: @jerzy6gcr\nAmount: ${customerPrice} kr`
-              : `\n\nBetala med Revolut: @jerzy6gcr\nBelopp: ${customerPrice} kr`;
-          } else if (method === 'Kontant') {
+              ? `\n\n💳 Pay with Revolut\nUsername: @jerzy6gcr\nAmount: ${customerPrice} kr`
+              : `\n\n💳 Betala med Revolut\nAnvändarnamn: @jerzy6gcr\nBelopp: ${customerPrice} kr`;
+          } else if (method.includes('kontant') || method.includes('cash')) {
             paymentInfo = lang === 'en'
-              ? `\n\nPayment: Cash\nFysiskt överlämnande eller Postas i kuvert`
-              : `\n\nBetalning: Kontant\nFysiskt överlämnande eller Postas i kuvert`;
+              ? `\n\n💵 Cash payment\nChoose: Physical handover or Posted in envelope`
+              : `\n\n💵 Kontant betalning\nVälj: Fysiskt överlämnande eller Postas i kuvert`;
           }
 
           try {
