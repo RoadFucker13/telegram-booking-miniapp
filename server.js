@@ -15,6 +15,7 @@ const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 const PORT = process.env.PORT || 3000;
 const FRONTEND_URL = process.env.FRONTEND_URL || '*';
 const BOOKINGS_FILE = './bookings.json';
+const PENDING_FILE = './pending.json';
 
 app.use(cors({ origin: FRONTEND_URL }));
 
@@ -39,12 +40,33 @@ const pendingRejects = new Map();
 const pendingPrice = new Map();
 const customerChats = new Map();
 const customerLang = new Map();
+const deferredPayments = new Map();
+
+function savePending() {
+  const pending = {};
+  for (const [id, booking] of pendingBookings.entries()) {
+    pending[id] = booking;
+  }
+  fs.writeFileSync(PENDING_FILE, JSON.stringify(pending, null, 2));
+}
+
+function loadPending() {
+  if (fs.existsSync(PENDING_FILE)) {
+    const data = JSON.parse(fs.readFileSync(PENDING_FILE, 'utf8'));
+    for (const [id, booking] of Object.entries(data)) {
+      pendingBookings.set(id, booking);
+    }
+  }
+}
+
+loadPending();
 
 app.post('/api/booking', async (req, res) => {
   const booking = req.body;
   const bookingId = Date.now().toString();
 
   pendingBookings.set(bookingId, booking);
+  savePending();
 
   const text = formatBookingMessage(booking);
 
@@ -68,12 +90,10 @@ app.post('/api/booking', async (req, res) => {
           ? '✅ Your booking has been received!\n\nStatus: <b>Waiting for approval</b>\n\nYou will get a message here when it is ready.'
           : '✅ Din bokning är mottagen!\n\nStatus: <b>Väntar på godkännande</b>\n\nDu får ett meddelande här när den är klar.';
         await bot.sendMessage(booking.customerChatId, statusText, { parse_mode: 'HTML' });
-      } catch (e) {
-        console.log('Kunde inte skicka status till kund');
-      }
+      } catch (e) {}
     }
 
-    res.json({ success: true, message: 'Bokning skickad!' });
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false });
@@ -84,6 +104,19 @@ bot.on('callback_query', async (query) => {
   const data = query.data;
   const chatId = query.message.chat.id;
 
+  if (data.startsWith('defer_')) {
+    const parts = data.split('_');
+    const custId = parts[1];
+    const amount = parseInt(parts[2]) || 0;
+    const existing = deferredPayments.get(custId) || { total: 0, bookings: [] };
+    existing.total += amount;
+    existing.bookings.push({ amount, date: new Date().toISOString() });
+    deferredPayments.set(custId, existing);
+    await bot.answerCallbackQuery(query.id, { text: 'Betalning uppskjuten' });
+    await bot.sendMessage(custId, `Betalning uppskjuten.\n\nTotal att betala: ${existing.total} kr\n\nGör fler bokningar eller skriv /betala när du är klar.`);
+    return;
+  }
+
   if (data.startsWith('approve_')) {
     const bookingId = data.replace('approve_', '');
     const booking = pendingBookings.get(bookingId);
@@ -91,7 +124,6 @@ bot.on('callback_query', async (query) => {
       await bot.answerCallbackQuery(query.id, { text: 'Bokningen finns inte längre' });
       return;
     }
-
     pendingPrice.set(bookingId, booking);
     await bot.answerCallbackQuery(query.id);
     await bot.sendMessage(chatId, 'Ange pris för bokningen (bara siffror, t.ex. 2500):');
@@ -101,7 +133,6 @@ bot.on('callback_query', async (query) => {
     const bookingId = data.replace('reject_', '');
     const booking = pendingBookings.get(bookingId);
     if (!booking) return;
-
     pendingRejects.set(bookingId, booking);
     await bot.answerCallbackQuery(query.id);
     await bot.editMessageText(
@@ -115,7 +146,6 @@ bot.on('callback_query', async (query) => {
 bot.on('message', async (msg) => {
   const chatId = msg.chat.id.toString();
   const text = msg.text?.trim();
-
   if (!text) return;
 
   if (chatId === String(ADMIN_CHAT_ID)) {
@@ -124,6 +154,7 @@ bot.on('message', async (msg) => {
       if (!isNaN(hotelPrice)) {
         pendingPrice.delete(bookingId);
         pendingBookings.delete(bookingId);
+        savePending();
 
         const customerPrice = Math.round(hotelPrice * 0.5);
         const profit = hotelPrice - customerPrice;
@@ -140,18 +171,42 @@ bot.on('message', async (msg) => {
         bookings.push(finalBooking);
         saveBookings();
 
-        await bot.sendMessage(
-          chatId,
-          `Bokning godkänd.\n\nHotellpris: ${hotelPrice} kr\nKundpris: ${customerPrice} kr\nDin vinst: ${profit} kr`
-        );
+        await bot.sendMessage(chatId, `Bokning godkänd.\n\nHotellpris: ${hotelPrice} kr\nKundpris: ${customerPrice} kr\nDin vinst: ${profit} kr`);
 
         if (booking.customerChatId) {
           const lang = customerLang.get(booking.customerChatId.toString()) || booking.lang || 'sv';
+          const method = booking.paymentMethod || '';
+          let paymentInfo = '';
+
+          if (method === 'Swish') {
+            paymentInfo = lang === 'en'
+              ? `\n\nPay with Swish: 0704917700\nAmount: ${customerPrice} kr`
+              : `\n\nBetala med Swish: 0704917700\nBelopp: ${customerPrice} kr`;
+          } else if (method === 'Bitcoin') {
+            const btcLink = `bitcoin:bc1q9hfc2ejmfp8fxw93yqgaux2s0fz0uv3je03h86?amount=${(customerPrice / 100000).toFixed(8)}`;
+            paymentInfo = lang === 'en'
+              ? `\n\nPay with Bitcoin:\n${btcLink}`
+              : `\n\nBetala med Bitcoin:\n${btcLink}`;
+          } else if (method === 'Revolut') {
+            paymentInfo = lang === 'en'
+              ? `\n\nPay with Revolut: @jerzy6gcr\nAmount: ${customerPrice} kr`
+              : `\n\nBetala med Revolut: @jerzy6gcr\nBelopp: ${customerPrice} kr`;
+          } else if (method === 'Kontant') {
+            paymentInfo = lang === 'en'
+              ? `\n\nPayment: Cash\nFysiskt överlämnande eller Postas i kuvert`
+              : `\n\nBetalning: Kontant\nFysiskt överlämnande eller Postas i kuvert`;
+          }
+
           try {
             const confirmText = lang === 'en'
-              ? `Your booking is now confirmed!\n\nPrice: ${customerPrice} kr\n\nIf you requested a receipt, it will be sent to you by phone or email.\n\nType /status to see your booking.`
-              : `Din bokning är nu bokad och klar!\n\nPris: ${customerPrice} kr\n\nOm du valde kvitto skickas det till dig via telefon eller mail.\n\nSkriv /status för att se din bokning.`;
-            await bot.sendMessage(booking.customerChatId, confirmText);
+              ? `Your booking is now confirmed!\n\nPrice: ${customerPrice} kr${paymentInfo}\n\nType /status to see your booking.`
+              : `Din bokning är nu bokad och klar!\n\nPris: ${customerPrice} kr${paymentInfo}\n\nSkriv /status för att se din bokning.`;
+            const keyboard = {
+              inline_keyboard: [[
+                { text: lang === 'en' ? 'Wait with payment' : 'Vänta med betalning', callback_data: `defer_${booking.customerChatId}_${customerPrice}` }
+              ]]
+            };
+            await bot.sendMessage(booking.customerChatId, confirmText, { reply_markup: keyboard });
           } catch (e) {}
         }
         return;
@@ -161,6 +216,7 @@ bot.on('message', async (msg) => {
     for (const [bookingId, booking] of pendingRejects.entries()) {
       pendingRejects.delete(bookingId);
       pendingBookings.delete(bookingId);
+      savePending();
 
       if (booking.customerChatId) {
         const lang = customerLang.get(booking.customerChatId.toString()) || booking.lang || 'sv';
@@ -194,11 +250,7 @@ bot.on('message', async (msg) => {
       const total = bookings.length;
       const approved = bookings.filter(b => b.status === 'Bokad').length;
       const totalProfit = bookings.reduce((sum, b) => sum + (b.profit || 0), 0);
-      await bot.sendMessage(
-        chatId,
-        `<b>Statistik</b>\n\nTotalt: ${total}\nGodkända: ${approved}\nTotal vinst: ${totalProfit} kr`,
-        { parse_mode: 'HTML' }
-      );
+      await bot.sendMessage(chatId, `<b>Statistik</b>\n\nTotalt: ${total}\nGodkända: ${approved}\nTotal vinst: ${totalProfit} kr`, { parse_mode: 'HTML' });
       return;
     }
 
@@ -219,29 +271,39 @@ bot.on('message', async (msg) => {
     return;
   }
 
+  if (text === '/betala') {
+    const deferred = deferredPayments.get(chatId);
+    if (!deferred || deferred.total === 0) {
+      await bot.sendMessage(chatId, 'Du har ingen uppskjuten betalning.');
+      return;
+    }
+    const lang = customerLang.get(chatId) || 'sv';
+    const msg = lang === 'en'
+      ? `Total to pay: ${deferred.total} kr\n\nContact us to complete payment.`
+      : `Totalt att betala: ${deferred.total} kr\n\nKontakta oss för att slutföra betalningen.`;
+    await bot.sendMessage(chatId, msg);
+    return;
+  }
+
   if (text === '/status') {
     const lang = customerLang.get(chatId) || 'sv';
     const myBookings = bookings.filter(b => b.customerChatId?.toString() === chatId);
     if (myBookings.length === 0) {
-      const noBookings = lang === 'en' ? 'You have no bookings yet.' : 'Du har inga bokningar ännu.';
-      await bot.sendMessage(chatId, noBookings);
+      await bot.sendMessage(chatId, lang === 'en' ? 'You have no bookings yet.' : 'Du har inga bokningar ännu.');
       return;
     }
     let statusMsg = lang === 'en' ? '<b>Your bookings</b>\n\n' : '<b>Dina bokningar</b>\n\n';
     myBookings.forEach(b => {
-      if (lang === 'en') {
-        statusMsg += `Hotel: ${b.hotel}\nDates: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPrice: ${b.customerPrice || '-'} kr\n\n`;
-      } else {
-        statusMsg += `Hotell: ${b.hotel}\nDatum: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPris: ${b.customerPrice || '-'} kr\n\n`;
-      }
+      statusMsg += lang === 'en'
+        ? `Hotel: ${b.hotel}\nDates: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPrice: ${b.customerPrice || '-'} kr\n\n`
+        : `Hotell: ${b.hotel}\nDatum: ${b.startDate} – ${b.endDate}\nStatus: ${b.status}\nPris: ${b.customerPrice || '-'} kr\n\n`;
     });
     await bot.sendMessage(chatId, statusMsg, { parse_mode: 'HTML' });
     return;
   }
 
   if (text === '/start') {
-    await bot.sendMessage(
-      chatId,
+    await bot.sendMessage(chatId,
       '<b>Välkommen! / Welcome!</b>\n\n' +
       '🇸🇪 Så här gör du:\n' +
       '/boka – Öppna bokningsformuläret\n' +
@@ -256,17 +318,8 @@ bot.on('message', async (msg) => {
     return;
   }
 
-  if (text === '/kontakt') {
-    await bot.sendMessage(chatId, 'Skriv ditt meddelande här i chatten så svarar jag så snart jag kan.');
-    return;
-  }
-
   if (text === '/boka') {
-    await bot.sendMessage(
-      chatId,
-      'Tryck på den <b>blå</b> knappen <b>Start Booking</b> längst ner till vänster för att boka.',
-      { parse_mode: 'HTML' }
-    );
+    await bot.sendMessage(chatId, 'Tryck på den <b>blå</b> knappen <b>Start Booking</b> längst ner till vänster för att boka.', { parse_mode: 'HTML' });
     return;
   }
 
@@ -278,10 +331,8 @@ bot.on('message', async (msg) => {
 
 bot.on('document', async (msg) => {
   if (msg.chat.id.toString() !== String(ADMIN_CHAT_ID)) return;
-
   const fileId = msg.document.file_id;
   await bot.sendMessage(ADMIN_CHAT_ID, 'Vilken kund ska få kvittot? Svara med kundens chat ID.');
-
   bot.once('message', async (reply) => {
     const targetId = reply.text?.trim();
     if (targetId) {
